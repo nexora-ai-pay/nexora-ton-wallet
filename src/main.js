@@ -6,6 +6,7 @@ import slip10 from 'micro-key-producer/slip10.js';
 import { keyPairFromSeed } from '@ton/crypto';
 import { Address, toNano, internal } from '@ton/core';
 import { WalletContractV3R2, TonClient } from '@ton/ton';
+import { startTonConnect, stopTonConnect, getTonConnectSessions, disconnectTonConnect } from './tonconnect.js';
 
 const TARGET='UQBWZ2QNCZPOo0JKs430gNMT5RMi91B2S2NRopumbuJrQHBC';
 const PATH="m/44'/607'/0'/0'";
@@ -119,6 +120,26 @@ async function refresh(){
  }
 }
 
+function renderTonConnectSessions(){
+ const host=document.querySelector('#tc-sessions');
+ if(!host)return;
+ const sessions=getTonConnectSessions();
+ host.innerHTML=sessions.length?sessions.map(s=>`<div class="item"><span>${esc(s.name)}<small>${esc(s.url)}</small></span><button class="text-btn" data-tc-disconnect="${esc(s.id)}">Disconnect</button></div>`).join(''):'<p class="muted">No dApps connected.</p>';
+ host.querySelectorAll('[data-tc-disconnect]').forEach(btn=>btn.onclick=async()=>{
+  if(!window.confirm('Disconnect '+btn.parentElement.querySelector('span').textContent+'?'))return;
+  await disconnectTonConnect(btn.dataset.tcDisconnect);renderTonConnectSessions();
+ });
+}
+function activateTonConnect(){
+ startTonConnect({wallet,keys,client,feeBuffer:toNano('0.15')})
+  .then(renderTonConnectSessions).catch(e=>console.error('TON Connect start failed:',e));
+}
+window.addEventListener('nexora-tonconnect-status',e=>{
+ const status=document.querySelector('#tc-status');
+ if(status)status.textContent=e.detail||'TON Connect updated';
+ renderTonConnectSessions();
+});
+
 function renderHome(){
  app.innerHTML=`
  <main class="shell">
@@ -149,6 +170,12 @@ function renderHome(){
    <div id="history"><p class="muted">Loading transactions...</p></div>
   </section>
   <section class="panel">
+   <div class="panel-head"><b>TON Connect</b><span class="ok">V2</span></div>
+   <p class="muted">Open a dApp connection link to connect. No QR scanner is used. Transactions require your approval.</p>
+   <p id="tc-status" class="notice">Ready for dApp connection.</p>
+   <div id="tc-sessions"><p class="muted">Loading connected dApps...</p></div>
+  </section>
+  <section class="panel">
    <b>Security</b>
    <div class="item"><span>Address verification</span><strong class="ok">MATCHED</strong></div>
    <div class="item"><span>Local encryption</span><strong class="ok">AES-256</strong></div>
@@ -170,6 +197,8 @@ function renderHome(){
   secureLock();
  };
  refresh();
+ renderTonConnectSessions();
+ activateTonConnect();
  resetIdleLock();
 }
 
@@ -275,6 +304,7 @@ function clearSecrets(){
 }
 function secureLock(){
  if(idleTimer) clearTimeout(idleTimer);
+ stopTonConnect().catch(e=>console.error('TON Connect shutdown failed:',e));
  clearSecrets();
  closeModal();
  renderLock();
