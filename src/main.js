@@ -378,3 +378,12 @@ if(!crypto.subtle){
 }else{
  renderImport();
 }
+
+// Nexora PWA service worker (GitHub Pages subpath)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/nexora-ton-wallet/sw.js', {
+      scope: '/nexora-ton-wallet/'
+    }).catch(error => console.error('Service worker registration failed:', error));
+  });
+}

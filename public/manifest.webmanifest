@@ -1,7 +1,8 @@
 {
   "name": "Nexora Custom TON Wallet",
   "short_name": "Nexora TON",
-  "start_url": "/",
+  "start_url": "/nexora-ton-wallet/",
+  "scope": "/nexora-ton-wallet/",
   "display": "standalone",
   "background_color": "#0b1712",
   "theme_color": "#0b1712",
