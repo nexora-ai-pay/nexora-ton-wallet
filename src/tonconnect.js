@@ -32,8 +32,10 @@ const sendError=async(provider,session,clientId,id,code,message)=>{
   await provider.send({id:String(id),error:{code,message}},session,clientId);
 };
 
-function parseConnectUrl(){
-  const u=new URL(location.href);
+function parseConnectUrl(source=location.href){
+  let u;
+  try{u=new URL(source,location.href);}catch{throw Error('Invalid TON Connect URL.');}
+  if(!['https:','http:','tc:'].includes(u.protocol))throw Error('Unsupported QR code. Scan a TON Connect QR code.');
   const v=u.searchParams.get('v'), id=u.searchParams.get('id'), raw=u.searchParams.get('r');
   if(!v&&!id&&!raw)return null;
   if(v!=='2'||!id||!/^[0-9a-f]{64}$/i.test(id)||!raw)throw Error('Invalid TON Connect link.');
@@ -263,6 +265,13 @@ async function handleAppRequest(event,session,provider,saved){
   }catch(e){
     await sendError(provider,session,saved.clientId,event.id,0,e.message||'Transaction could not be signed or broadcast.');
   }
+}
+
+export async function connectTonConnectUrl(value){
+  const link=parseConnectUrl(value);
+  if(!link)throw Error('This QR code does not contain a TON Connect v2 request.');
+  if(!context)throw Error('Unlock your wallet before connecting to a dApp.');
+  await handleConnect(link);
 }
 
 export async function startTonConnect(walletContext){
