@@ -165,6 +165,7 @@ async function handleAppRequest(event,session,provider,saved){
   let total=0n;
   try{
     for(const [i,m] of tx.messages.entries()){
+      if(m.extraCurrency&&Object.keys(m.extraCurrency).length)throw Error('Extra currencies are not supported by this wallet.');
       if(typeof m.amount!=='string'||!/^(0|[1-9][0-9]*)$/.test(m.amount))throw Error('Message '+(i+1)+': invalid nanotons amount.');
       const to=Address.parse(m.address||m.to);
       const value=BigInt(m.amount);
