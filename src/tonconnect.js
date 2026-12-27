@@ -1,7 +1,7 @@
 import { BridgeProvider } from '@tonconnect/bridge-sdk';
 import { SessionCrypto, CHAIN } from '@tonconnect/protocol';
 import {
-  Address, Cell, beginCell, external, internal, storeMessage, storeStateInit
+  Address, Cell, beginCell, external, internal, loadStateInit, storeMessage, storeStateInit
 } from '@ton/core';
 
 const BRIDGE='https://connect.ton.org/bridge';
@@ -165,12 +165,12 @@ async function handleAppRequest(event,session,provider,saved){
   let total=0n;
   try{
     for(const [i,m] of tx.messages.entries()){
-      if(typeof m.value!=='string'||!/^(0|[1-9][0-9]*)$/.test(m.value))throw Error('Message '+(i+1)+': invalid nanotons value.');
+      if(typeof m.amount!=='string'||!/^(0|[1-9][0-9]*)$/.test(m.amount))throw Error('Message '+(i+1)+': invalid nanotons amount.');
       const to=Address.parse(m.address||m.to);
-      const value=BigInt(m.value);
+      const value=BigInt(m.amount);
       if(value<=0n)throw Error('Message '+(i+1)+': amount must be greater than zero.');
       const body=m.payload?Cell.fromBase64(m.payload):undefined;
-      const init=m.stateInit?Cell.fromBase64(m.stateInit):undefined;
+      const init=m.stateInit?loadStateInit(Cell.fromBase64(m.stateInit).beginParse()):undefined;
       messages.push(internal({to,value,body,init}));
       total+=value;
     }
