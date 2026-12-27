@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+server.pid
+logs/
+*.backup
+*.before-debug
+*.before-fix
+nexora-ton-wallet-starter/
+.DS_Store

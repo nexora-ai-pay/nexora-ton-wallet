@@ -1,0 +1,46 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:#09130f;color:#edf5ef;font-family:Inter,system-ui,Arial,sans-serif}
+button,input,textarea{font:inherit}
+.shell{max-width:620px;margin:auto;padding:25px 20px 40px}
+.top,.panel-head,.item,.tx{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;gap:11px;align-items:center;letter-spacing:2px}
+.brand b{display:block;font-size:14px}
+.brand small{display:block;color:#91a89a;font-size:9px;letter-spacing:3px;margin-top:3px}
+.mark{width:42px;height:42px;border:1px solid #c9a95f;color:#e5c879;border-radius:13px;display:grid;place-items:center;font-weight:800;font-size:23px}
+.network{font-size:10px;color:#e4c675;border:1px solid #67552c;padding:8px 12px;border-radius:20px}
+.hero{padding:40px 0 18px}
+.eyebrow{font-size:10px;letter-spacing:3px;color:#d8b965;font-weight:700}
+.hero h1{font-size:clamp(43px,12vw,65px);line-height:1.02;margin:12px 0 18px;letter-spacing:-2px}
+.hero h1 em{font-style:normal;color:#d9bd73}
+.balance-card,.panel{background:linear-gradient(145deg,#173325,#102219);border:1px solid #31503d;border-radius:20px;padding:20px;margin-top:17px}
+.balance-card small{color:#a7bbaa;font-size:10px;letter-spacing:2px}
+.balance-card h2{font-size:35px;margin:12px 0;color:#f1d58c}
+.balance-card p{font-size:11px;color:#9db6a4;margin:0}
+.panel{background:#11231a}
+.panel-head{font-size:13px;margin-bottom:14px}
+.address-text{display:block;word-break:break-all;font-size:12px;color:#e7d49b;line-height:1.7;padding:12px;background:#0a1710;border-radius:10px}
+.primary,.secondary{border:0;border-radius:13px;padding:15px;font-weight:750;font-size:13px;cursor:pointer}
+.primary{background:linear-gradient(110deg,#e2c77e,#c39d4e);color:#172016}
+.secondary{background:#1b3828;border:1px solid #47634e;color:#dce9df}
+.full{width:100%;margin-top:14px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.panel label,.dialog label{display:block;margin:15px 0 8px;color:#b9c9bd;font-size:12px}
+.panel input,.panel textarea,.dialog input{width:100%;background:#091710;color:white;border:1px solid #355342;border-radius:10px;padding:14px;font-size:14px;outline:none}
+.item,.tx{padding:13px 0;border-top:1px solid #294333;font-size:12px}
+.tx small{display:block;color:#8fa395;font-size:10px;margin-top:5px}
+.tx strong{color:#e4ce91}
+.ok{color:#77d6a0;font-size:10px}
+.text-btn{background:none;border:0;color:#e5c77c}
+.muted,.notice{color:#a8b8ad;line-height:1.6;font-size:12px}
+.notice{font-size:11px;margin:15px 2px}
+footer{text-align:center;color:#657a6d;font-size:10px;margin-top:30px;letter-spacing:2px}
+.overlay{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:18px;z-index:5}
+.dialog{position:relative;width:min(100%,460px);background:#12251b;border:1px solid #526e50;border-radius:20px;padding:25px}
+.dialog h2{font-size:27px;margin:10px 0}
+.close{position:absolute;right:17px;top:13px;background:none;border:0;color:#fff;font-size:28px}
+button:disabled{opacity:.55}
+@media(max-width:380px){.shell{padding:20px 14px}.actions{gap:8px}.primary,.secondary{padding:13px 9px}}
+.batch-row{border-top:1px solid #294333;padding:8px 0 12px;margin-top:8px}
+.batch-row:first-of-type{border-top:0}
+.dialog{max-height:88vh;overflow:auto}
