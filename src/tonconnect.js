@@ -170,7 +170,7 @@ async function handleConnect(link){
       items,device:{
         platform:/Android/i.test(navigator.userAgent)?'android':'browser',
         appName:'nexora',appVersion:'1.0.0',maxProtocolVersion:2,
-        features:['SendTransaction',{name:'SendTransaction',maxMessages:MAX_MESSAGES,extraCurrencySupported:false}]
+        features:[{name:'SendTransaction',maxMessages:MAX_MESSAGES,extraCurrencySupported:false}]
       }
     }
   },session,link.clientId,{traceId:link.traceId});
