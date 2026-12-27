@@ -1,4 +1,4 @@
-const CACHE = 'nexora-ton-v2';
+const CACHE = 'nexora-ton-v3';
 const BASE = '/nexora-ton-wallet/';
 
 self.addEventListener('install', event => {
