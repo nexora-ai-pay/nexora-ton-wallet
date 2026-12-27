@@ -1,10 +1,20 @@
 {
+  "id": "./",
   "name": "Nexora Custom TON Wallet",
   "short_name": "Nexora TON",
+  "description": "Nexora Custom TON Wallet",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1712",
   "theme_color": "#0b1712",
-  "icons": []
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icons/nexora-wallet.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
