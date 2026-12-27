@@ -6,7 +6,7 @@ import slip10 from 'micro-key-producer/slip10.js';
 import { keyPairFromSeed } from '@ton/crypto';
 import { Address, toNano, internal } from '@ton/core';
 import { WalletContractV3R2, TonClient } from '@ton/ton';
-import { startTonConnect, stopTonConnect, getTonConnectSessions, disconnectTonConnect } from './tonconnect.js';
+import { startTonConnect, stopTonConnect, getTonConnectSessions, disconnectTonConnect, connectTonConnectUrl } from './tonconnect.js';
 
 const TARGET='UQBWZ2QNCZPOo0JKs430gNMT5RMi91B2S2NRopumbuJrQHBC';
 const PATH="m/44'/607'/0'/0'";
@@ -171,8 +171,9 @@ function renderHome(){
   </section>
   <section class="panel">
    <div class="panel-head"><b>TON Connect</b><span class="ok">V2</span></div>
-   <p class="muted">Open a dApp connection link to connect. No QR scanner is used. Transactions require your approval.</p>
-   <p id="tc-status" class="notice">Ready for dApp connection.</p>
+   <p class="muted">Scan a dApp QR code with this wallet, or open its TON Connect link. Every connection, proof and transaction requires your approval.</p>
+   <button class="primary full" id="scan-qr">Scan dApp QR code</button>
+   <p id="tc-status" class="notice">Ready to connect to a dApp.</p>
    <div id="tc-sessions"><p class="muted">Loading connected dApps...</p></div>
   </section>
   <section class="panel">
@@ -193,6 +194,7 @@ function renderHome(){
  document.querySelector('#receive').onclick=showReceive;
  document.querySelector('#send-open').onclick=showSend;
  document.querySelector('#refresh').onclick=refresh;
+ document.querySelector('#scan-qr').onclick=showQrScanner;
  document.querySelector('#lock').onclick=()=>{
   secureLock();
  };
@@ -202,6 +204,69 @@ function renderHome(){
  resetIdleLock();
 }
 
+let qrStream=null,qrFrame=0,qrActive=false;
+function stopQrScanner(){
+ qrActive=false;
+ if(qrFrame)cancelAnimationFrame(qrFrame);
+ qrFrame=0;
+ if(qrStream){qrStream.getTracks().forEach(track=>track.stop());qrStream=null;}
+}
+function showQrScanner(){
+ stopQrScanner();
+ document.querySelector('#modal').innerHTML=`
+ <div class="overlay"><section class="dialog">
+ <button class="close" id="qr-close">×</button>
+ <p class="eyebrow">TON CONNECT</p><h2>Scan dApp QR</h2>
+ <p class="muted">Open Connect Wallet → QR code on the dApp, then point your camera at the code.</p>
+ <div class="qr-camera"><video id="qr-video" autoplay muted playsinline></video></div>
+ <p id="qr-message" class="notice">Starting camera…</p>
+ <label for="qr-link">Or paste TON Connect link</label>
+ <input id="qr-link" type="url" placeholder="tc://… or https://…/ton-connect…">
+ <button class="secondary full" id="qr-open">Connect using link</button>
+ <p class="notice">Only scan a QR code from a dApp you trust. Check the app name before approving.</p>
+ </section></div>`;
+ document.querySelector('#qr-close').onclick=()=>{stopQrScanner();closeModal();};
+ document.querySelector('#qr-open').onclick=async()=>{
+  const value=document.querySelector('#qr-link').value.trim();
+  if(!value){document.querySelector('#qr-message').textContent='Paste a TON Connect link first.';return;}
+  stopQrScanner();closeModal();
+  try{await connectTonConnectUrl(value);}catch(e){window.alert('TON Connect: '+(e.message||'Invalid link.'));}
+ };
+ startQrCamera();
+}
+async function startQrCamera(){
+ const status=document.querySelector('#qr-message');
+ const video=document.querySelector('#qr-video');
+ if(!status||!video)return;
+ if(!navigator.mediaDevices?.getUserMedia){status.textContent='Camera access is unavailable in this browser. Paste the TON Connect link below.';return;}
+ if(!('BarcodeDetector' in window)){status.textContent='QR camera scanning is not supported by this browser. Paste the TON Connect link below.';return;}
+ try{
+  const detector=new BarcodeDetector({formats:['qr_code']});
+  qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+  video.srcObject=qrStream;
+  await video.play();
+  qrActive=true;status.textContent='Camera ready. Point it at the dApp QR code.';
+  const scan=async()=>{
+   if(!qrActive||!video.isConnected)return;
+   try{
+    if(video.readyState>=2){
+     const codes=await detector.detect(video);
+     if(codes.length&&codes[0].rawValue){
+      const value=codes[0].rawValue.trim();
+      stopQrScanner();closeModal();
+      try{await connectTonConnectUrl(value);}catch(e){window.alert('TON Connect: '+(e.message||'Invalid QR code.'));}
+      return;
+     }
+    }
+   }catch(e){console.warn('QR detection:',e);}
+   if(qrActive)qrFrame=requestAnimationFrame(scan);
+  };
+  qrFrame=requestAnimationFrame(scan);
+ }catch(e){
+  stopQrScanner();
+  if(status)status.textContent='Could not start camera: '+(e.message||'Permission denied')+'. Allow camera access or paste the TON Connect link below.';
+ }
+}
 function showReceive(){
  document.querySelector('#modal').innerHTML=`
  <div class="overlay"><section class="dialog">
