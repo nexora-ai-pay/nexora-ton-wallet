@@ -52,19 +52,16 @@ function parseConnectUrl(source=location.href){
 async function loadManifest(url){
   const parsed=new URL(url);
   if(parsed.protocol!=='https:')throw Error('dApp manifest must use HTTPS.');
+  const proxy=new URL('https://nexora-ton-bridge.zahidhusain2050.workers.dev/');
+  proxy.searchParams.set('url',url);
   let response;
-  try{response=await fetch(url,{cache:'no-store',mode:'cors',credentials:'omit'});}
-  catch(e){throw Error('dApp manifest network/CORS fetch failed ('+parsed.hostname+'): '+(e?.message||'Network request blocked or unavailable.'));}
-  if(!response.ok)throw Error('dApp manifest returned HTTP '+response.status+' ('+parsed.hostname+').');
-  let manifest;
-  try{manifest=await response.json();}
-  catch{throw Error('dApp manifest is not valid JSON ('+parsed.hostname+').');}
-  const name=manifest.name||manifest.app_name;
-  if(!name||!manifest.url||!(manifest.iconUrl||manifest.icon_url))
-    throw Error('The dApp manifest is missing its name, URL or icon.');
-  const appUrl=new URL(manifest.url);
-  if(appUrl.protocol!=='https:')throw Error('The dApp manifest URL must use HTTPS.');
-  return {name,url:manifest.url,iconUrl:manifest.iconUrl||manifest.icon_url};
+  try{response=await fetch(proxy.toString(),{cache:'no-store',mode:'cors',credentials:'omit'});}
+  catch(e){throw Error('Nexora manifest proxy network error: '+(e?.message||'Worker unavailable.'));}
+  let data;
+  try{data=await response.json();}
+  catch{throw Error('Nexora manifest proxy returned an invalid response.');}
+  if(!response.ok)throw Error('dApp manifest fetch failed ('+parsed.hostname+'): '+(data.error||'HTTP '+response.status));
+  return data;
 }
 
 async function createTonProof(payload,manifest){
