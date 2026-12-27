@@ -1,5 +1,6 @@
 import { BridgeProvider } from '@tonconnect/bridge-sdk';
 import { SessionCrypto, CHAIN } from '@tonconnect/protocol';
+import { sha256, sign } from '@ton/crypto';
 import {
   Address, Cell, beginCell, external, internal, loadStateInit, storeMessage, storeStateInit
 } from '@ton/core';
@@ -60,6 +61,45 @@ async function loadManifest(url){
   return {name,url:manifest.url,iconUrl:manifest.iconUrl||manifest.icon_url};
 }
 
+async function createTonProof(payload,manifest){
+  if(typeof payload!=='string'||payload.length<1||payload.length>4096)
+    throw Error('The dApp supplied an invalid TON Proof payload.');
+  const domain=new URL(manifest.url).hostname.toLowerCase();
+  const domainBytes=Buffer.from(domain,'utf8');
+  const workchain=Buffer.alloc(4);
+  workchain.writeInt32BE(context.wallet.address.workChain,0);
+  const domainLength=Buffer.alloc(4);
+  domainLength.writeUInt32LE(domainBytes.length,0);
+  const timestamp=Math.floor(Date.now()/1000);
+  const time=Buffer.alloc(8);
+  time.writeBigUInt64LE(BigInt(timestamp),0);
+  const message=Buffer.concat([
+    Buffer.from('ton-proof-item-v2/','utf8'),
+    workchain,
+    Buffer.from(context.wallet.address.hash),
+    domainLength,
+    domainBytes,
+    time,
+    Buffer.from(payload,'utf8')
+  ]);
+  const messageHash=await sha256(message);
+  const digest=await sha256(Buffer.concat([
+    Buffer.from([0xff,0xff]),
+    Buffer.from('ton-connect','utf8'),
+    messageHash
+  ]));
+  const signature=sign(digest,context.keys.secretKey);
+  return {
+    name:'ton_proof',
+    proof:{
+      timestamp,
+      domain:{lengthBytes:domainBytes.length,value:domain},
+      signature:signature.toString('base64'),
+      payload
+    }
+  };
+}
+
 async function sendConnectError(clientId,traceId,code,message){
   const session=new SessionCrypto();
   const provider=await BridgeProvider.open({bridgeUrl:BRIDGE,clients:[{session,clientId}],errorListener:e=>console.error('TON Connect bridge:',e)});
@@ -91,12 +131,31 @@ async function handleConnect(link){
   saveSession(saved);
   const provider=await openSession(saved,session);
   const init=beginCell().store(storeStateInit(context.wallet.init)).endCell().toBoc().toString('base64');
+  let tonProofReply=null;
+  const proofRequest=link.request.items.find(item=>item?.name==='ton_proof');
+  if(proofRequest){
+    const domain=new URL(manifest.url).hostname;
+    const preview=String(proofRequest.payload||'').slice(0,240);
+    const approved=window.confirm(
+      'TON PROOF — SIGN-IN REQUEST\\n\\n'+manifest.name+'\\n'+domain+
+      '\\n\\nThis is an OFF-CHAIN signature proving wallet ownership. It does NOT send TON or pay a network fee.'+
+      '\\n\\nRequested payload:\\n'+preview+
+      (String(proofRequest.payload||'').length>240?'…':'')+
+      '\\n\\nSign this proof for this app?'
+    );
+    if(approved){
+      try{tonProofReply=await createTonProof(proofRequest.payload,manifest);}
+      catch(e){tonProofReply={name:'ton_proof',error:{code:400,message:e.message||'Could not create TON Proof.'}};}
+    }else{
+      tonProofReply={name:'ton_proof',error:{code:300,message:'TON Proof signing rejected by user.'}};
+    }
+  }
   const items=link.request.items.map(item=>{
     if(item.name==='ton_addr')return {
       name:'ton_addr',address:context.wallet.address.toRawString(),network:CHAIN.MAINNET,
       publicKey:Buffer.from(context.keys.publicKey).toString('hex'),walletStateInit:init
     };
-    if(item.name==='ton_proof')return {name:'ton_proof',error:{code:400,message:'TON Proof is not supported yet.'}};
+    if(item.name==='ton_proof')return tonProofReply||{name:'ton_proof',error:{code:400,message:'Invalid TON Proof request.'}};
     return {name:item.name,error:{code:400,message:'Unsupported connect item.'}};
   });
   await provider.send({
