@@ -52,9 +52,13 @@ function parseConnectUrl(source=location.href){
 async function loadManifest(url){
   const parsed=new URL(url);
   if(parsed.protocol!=='https:')throw Error('dApp manifest must use HTTPS.');
-  const response=await fetch(url,{cache:'no-store'});
-  if(!response.ok)throw Error('Could not load the dApp manifest.');
-  const manifest=await response.json();
+  let response;
+  try{response=await fetch(url,{cache:'no-store',mode:'cors',credentials:'omit'});}
+  catch(e){throw Error('dApp manifest network/CORS fetch failed ('+parsed.hostname+'): '+(e?.message||'Network request blocked or unavailable.'));}
+  if(!response.ok)throw Error('dApp manifest returned HTTP '+response.status+' ('+parsed.hostname+').');
+  let manifest;
+  try{manifest=await response.json();}
+  catch{throw Error('dApp manifest is not valid JSON ('+parsed.hostname+').');}
   const name=manifest.name||manifest.app_name;
   if(!name||!manifest.url||!(manifest.iconUrl||manifest.icon_url))
     throw Error('The dApp manifest is missing its name, URL or icon.');
@@ -113,7 +117,11 @@ async function sendConnectError(clientId,traceId,code,message){
 async function handleConnect(link){
   let manifest;
   try{manifest=await loadManifest(link.request.manifestUrl);}
-  catch(e){await sendConnectError(link.clientId,link.traceId,2,e.message);throw e;}
+  catch(e){
+    try{await sendConnectError(link.clientId,link.traceId,2,e.message||'Could not load dApp manifest.');}
+    catch(reportError){console.error('TON Connect error reply failed:',reportError);}
+    throw Error(e.message||'dApp manifest could not be loaded.');
+  }
   const allowed=window.confirm(
     'TON CONNECT CONNECTION REQUEST\n\n'+manifest.name+'\n'+manifest.url+
     '\n\nAllow this app to view your TON wallet address and request transactions?'
@@ -175,7 +183,8 @@ async function handleConnect(link){
 
 async function openSession(saved,existingSession){
   const session=existingSession||new SessionCrypto({publicKey:saved.publicKey,secretKey:saved.secretKey});
-  const provider=await BridgeProvider.open({
+  let provider;
+  try{provider=await BridgeProvider.open({
     bridgeUrl:BRIDGE,
     clients:[{session,clientId:saved.clientId}],
     options:{lastEventId:saved.lastEventId,heartbeatReconnectIntervalMs:45000},
@@ -188,7 +197,7 @@ async function openSession(saved,existingSession){
         try{await sendError(provider,session,saved.clientId,event.id,0,e.message||'Request failed.');}catch{}
       });
     }
-  });
+  });}catch(e){throw Error('TON bridge connection failed ('+BRIDGE+'): '+(e?.message||'Network request blocked or unavailable.'));}
   providers.set(saved.publicKey,provider);
   return provider;
 }
